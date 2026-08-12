@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Miniatures</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="card">
+    <div id="content" class="card-body">
+      <div class="logo-row">
+        <div class="logo-dot">🎨</div>
+        <span class="brand">MINIATURES</span>
+      </div>
+      <div class="skeleton">Cargando...</div>
+    </div>
+  </div>
+
+  <script>
+    // GitHub Pages serves this file for any path with no matching real file --
+    // window.location.pathname still holds the *original* URL that was requested
+    // (e.g. /miniatures/post/123), which is what makes client-side routing work
+    // here without a server: https://alberto-navas.github.io/miniatures/post/123
+    // and .../profile/urrundi both land here and get parsed below.
+    const SUPABASE_URL = "https://rrebsvcyzjignyteohrl.supabase.co";
+    const ANON_KEY = "sb_publishable_lKgK5uR10NLW-2lfZEzxdg_OLBqhkaN";
+
+    const segments = window.location.pathname.split("/").filter(Boolean);
+    const kindIndex = segments.findIndex((s) => s === "post" || s === "profile");
+    const kind = kindIndex >= 0 ? segments[kindIndex] : null;
+    const id = kindIndex >= 0 ? segments[kindIndex + 1] : null;
+
+    // Try to hand off to the installed app immediately. If it's not installed,
+    // mobile browsers simply ignore this and stay on the page -- the fetch below
+    // renders a real preview underneath regardless of whether this succeeds.
+    if (kind && id) {
+      window.location.href = `miniatures://${kind}/${id}`;
+    }
+
+    const content = document.getElementById("content");
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str ?? "";
+      return div.innerHTML;
+    }
+
+    function renderGeneric() {
+      content.innerHTML = `
+        <div class="logo-row">
+          <div class="logo-dot">🎨</div>
+          <span class="brand">MINIATURES</span>
+        </div>
+        <h1>Tu taller de pintura de miniaturas</h1>
+        <p class="bio">Sigue tu progreso, guarda tus recetas de pintura y comparte tus figuras con la comunidad.</p>
+        <div class="hint">Muy pronto en Google Play.</div>
+      `;
+    }
+
+    function renderOpenButton(kind, id) {
+      return `
+        <button class="btn btn-primary" onclick="window.location.href='miniatures://${kind}/${id}'">
+          ABRIR EN LA APP
+        </button>
+        <div class="hint">¿Aún no tienes Miniatures? Muy pronto en Google Play.</div>
+      `;
+    }
+
+    async function renderPost(id) {
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/community_posts?id=eq.${encodeURIComponent(id)}&select=title,artist,image_url`,
+          { headers: { apikey: ANON_KEY } }
+        );
+        const rows = await res.json();
+        const post = rows[0];
+        if (!post) return renderGeneric();
+
+        content.innerHTML = `
+          <div class="logo-row">
+            <div class="logo-dot">🎨</div>
+            <span class="brand">MINIATURES</span>
+          </div>
+          <div class="badge">Miniatura</div>
+        `;
+        const img = document.createElement("img");
+        img.src = post.image_url;
+        img.alt = post.title;
+        img.style.borderRadius = "10px";
+        img.style.marginBottom = "14px";
+        content.appendChild(img);
+
+        const rest = document.createElement("div");
+        rest.innerHTML = `
+          <h1>${escapeHtml(post.title)}</h1>
+          <p class="subtitle">Por @${escapeHtml(post.artist)}</p>
+          ${renderOpenButton("post", id)}
+        `;
+        content.appendChild(rest);
+      } catch (e) {
+        renderGeneric();
+      }
+    }
+
+    async function renderProfile(username) {
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/profiles?username=eq.${encodeURIComponent(username)}&select=username,display_name,avatar_url,bio`,
+          { headers: { apikey: ANON_KEY } }
+        );
+        const rows = await res.json();
+        const profile = rows[0];
+        if (!profile) return renderGeneric();
+
+        const displayName = profile.display_name?.trim() || `@${profile.username}`;
+        content.innerHTML = `
+          <div class="logo-row">
+            <div class="logo-dot">🎨</div>
+            <span class="brand">MINIATURES</span>
+          </div>
+          ${profile.avatar_url ? `<img class="avatar" src="${escapeHtml(profile.avatar_url)}" alt="" />` : ""}
+          <h1>${escapeHtml(displayName)}</h1>
+          <p class="subtitle">@${escapeHtml(profile.username)}</p>
+          ${profile.bio ? `<p class="bio">${escapeHtml(profile.bio)}</p>` : ""}
+          ${renderOpenButton("profile", username)}
+        `;
+      } catch (e) {
+        renderGeneric();
+      }
+    }
+
+    if (kind === "post" && id) {
+      renderPost(id);
+    } else if (kind === "profile" && id) {
+      renderProfile(id);
+    } else {
+      renderGeneric();
+    }
+  </script>
+</body>
+</html>

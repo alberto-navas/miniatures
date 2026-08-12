@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.alberto.miniatures",
+      "sha256_cert_fingerprints": [
+        "59:1B:A8:BD:9E:C7:08:16:D8:E7:52:48:A2:A4:30:BE:EB:0D:0D:8A:FD:3E:0B:76:25:AC:72:5B:11:DD:53:75"
+      ]
+    }
+  }
+]
